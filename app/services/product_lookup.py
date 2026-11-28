@@ -1,5 +1,3 @@
-from uuid import uuid4
-
 from .product_service import ProductService
 from .ai.vision_service import VisionService
 from .storage.s3_client import S3Client
@@ -28,8 +26,7 @@ async def recognize_or_create_product(
         await file.seek(0)
         photo_bytes = await file.read()
 
-        ext = file.filename.split(".")[-1] if file.filename and "." in file.filename else "jpg"
-        unique_filename = f"product-{uuid4()}.{ext}"
+        unique_filename = s3.generate_photo_name(filename = file.filename)
 
         await s3.upload_file(file_data=photo_bytes,
                              object_name=unique_filename)

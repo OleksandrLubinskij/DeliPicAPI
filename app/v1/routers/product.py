@@ -5,6 +5,7 @@ from ...schemas.product import ProductModel, ProductUpdate, FullProductResponse
 from ...services.storage.s3_client import get_s3, S3Client
 from ...services.ai.vision_service import get_vision_service, VisionService
 from ...services.auth_sevice import get_current_user
+from ...schemas.base_response import StatusResonse
 
 router = APIRouter(
     prefix="/product",
@@ -21,10 +22,10 @@ async def read_all_records(
     limit: int = 10,
     offset: int = 0,
     is_accept_state: bool | None = None,
-    diary_service: ProductService = Depends(get_product_service)
+    product_service: ProductService = Depends(get_product_service)
 ) -> List[FullProductResponse]:
     
-    return await diary_service.fetch_all(offset=offset,
+    return await product_service.fetch_all(offset=offset,
                                          limit=limit,
                                          is_accept_state=is_accept_state)
 
@@ -32,42 +33,41 @@ async def read_all_records(
 async def read_record(
     id: int,
     include_embedding: bool = False,
-    diary_service: ProductService = Depends(get_product_service)
+    product_service: ProductService = Depends(get_product_service)
 ) -> FullProductResponse:
     
-        return await diary_service.fetch_by_id(id=id,
+        return await product_service.fetch_by_id(id=id,
                                                include_embedding=include_embedding)
 
 @router.post("/")
 async def create_record(
-    diary_data: Annotated[ProductModel, Form(...)],
+    product_data: Annotated[ProductModel, Form(...)],
     file: UploadFile = File(...),
-    diary_service: ProductService = Depends(get_product_service),
+    product_service: ProductService = Depends(get_product_service),
     s3_service: S3Client = Depends(get_s3),
     vision_service: VisionService = Depends(get_vision_service)
 ) -> FullProductResponse:
     
-    # await file.seek(0)
-    # photo_embedding = await vision_service.get_photo_embedding(product_photo=file)
-    # await s3_service.
-    result = await diary_service.register(new_data=diary_data)
+    #
+    result = await product_service.register(new_data=product_data)
     return result
 
 @router.patch("/{id}")
 async def update_record(
     id: int,
-    diary_new_data: ProductUpdate,
-    diary_service: ProductService = Depends(get_product_service)
+    product_new_data: ProductUpdate,
+    product_service: ProductService = Depends(get_product_service)
 ) -> FullProductResponse:
 
-    result = await diary_service.update(id=id,
-                                        new_data=diary_new_data)
+    result = await product_service.update(id=id,
+                                        new_data=product_new_data)
     return result
 
 @router.delete("/{id}")
 async def delete_record(
     id: int,
-    diary_service: ProductService = Depends(get_product_service)
-) -> bool:
+    product_service: ProductService = Depends(get_product_service)
+) -> StatusResonse:
     
-    return await diary_service.remove(id=id)
+    await product_service.remove(id=id)
+    return StatusResonse(id=id)

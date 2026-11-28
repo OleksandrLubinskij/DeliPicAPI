@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from uuid import uuid4
 from aiobotocore.session import get_session
 from ...core.config import s3_settings
 class S3Client:
@@ -49,6 +50,10 @@ class S3Client:
 
     async def get_public_url(self):
         return self.public_url
+
+    def generate_photo_name(filename: str) -> str:
+        ext = filename.split(".")[-1] if filename and "." in filename else "jpg"
+        return f"product-{uuid4()}.{ext}"
     
 async def get_s3():
     s3 = S3Client(
