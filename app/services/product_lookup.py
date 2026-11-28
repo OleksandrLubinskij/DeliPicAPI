@@ -3,44 +3,81 @@ from .ai.vision_service import VisionService
 from .storage.s3_client import S3Client
 from ..schemas.product import ProductNutritionResponse, ProductModel
 from fastapi import UploadFile
-from ..core.dependencies import CurrentUserId
 
-async def recognize_or_create_product(
-    file: UploadFile,
-    product_service: ProductService,
-    vision_service: VisionService,
-    s3: S3Client,
-    current_user: CurrentUserId,
-) -> ProductNutritionResponse:
+class ProductFacade():
+    def __init__(
+            self, 
+            product_service: ProductService, 
+            vision_service: VisionService, 
+            s3_service: S3Client
+        ):
+        self.product_service = product_service,
+        self.vision_service = vision_service
+        self.s3_service = s3_service
 
-    await file.seek(0)
-    photo_embedding = await vision_service.get_photo_embedding(product_photo=file)
-    product = await product_service.fetch_by_embedding(
-        user_id=current_user,
-        embedding=photo_embedding)
-    if product:
-        return product
-    else:
+    async def _upload_and_embed(self, file: UploadFile) -> tuple[str, list[float]]:
         await file.seek(0)
-        vision_response = await vision_service.define_product(product_photo=file)
+        embedding = await self.vision_service.get_photo_embedding(product_photo=file)
+
         await file.seek(0)
         photo_bytes = await file.read()
+        unique_name = self.s3.generate_photo_name(filename=file.filename)
+        await self.s3.upload_file(file_data=photo_bytes, object_name=unique_name)
 
-        unique_filename = s3.generate_photo_name(filename = file.filename)
+        photo_url = f"{self.s3.get_public_url()}/{unique_name}"
+        return photo_url, embedding
+    
+    async def recognize_or_create_product(
+        self,
+        file: UploadFile,
+        current_user: int,
+    ) -> ProductNutritionResponse:
 
-        await s3.upload_file(file_data=photo_bytes,
-                             object_name=unique_filename)
-        s3_public_url = await s3.get_public_url()
-        new_product = ProductModel(user_id=current_user,
-                                name=vision_response.product_name,
-                                calories=vision_response.calories_per_100g,
-                                proteins=vision_response.proteins_per_100g,
-                                carbohydrates=vision_response.carbohydrates_per_100g,
-                                fats=vision_response.fats_per_100g,
-                                photo_path=f"{s3_public_url}/{unique_filename}",
-                                photo_vector=photo_embedding,
-                                is_accepted=False)
+        await file.seek(0)
+        photo_embedding = await self.vision_service.get_photo_embedding(product_photo=file)
+        product = await self.product_service.fetch_by_embedding(
+            user_id=current_user,
+            embedding=photo_embedding)
+        if product:
+            return product
+        else:
+            await file.seek(0)
+            vision_response = await self.vision_service.define_product(product_photo=file)
+            
+        await file.seek(0)
+        photo_bytes = await file.read()
         
-        new_product_instance = await product_service.register(new_data=new_product)
-                                   
+        unique_filename = self.s3.generate_photo_name(filename = file.filename)
+        
+        await self.s3.upload_file(file_data=photo_bytes,
+                                object_name=unique_filename)
+        s3_public_url = self.s3.get_public_url()
+        new_product = ProductModel(user_id=current_user,
+                                    name=vision_response.name,
+                                    calories=vision_response.calories,
+                                    proteins=vision_response.proteins,
+                                    carbohydrates=vision_response.carbohydrates,
+                                    fats=vision_response.fats,
+                                    photo_path=f"{s3_public_url}/{unique_filename}",
+                                    photo_vector=photo_embedding,
+                                    is_accepted=False)
+                
+        new_product_instance = await self.product_service.register(new_data=new_product)
+                                        
         return new_product_instance
+
+    async def create_manual(
+            self,
+            product_data: ProductModel,
+            file: UploadFile,
+            current_user: int
+    ):
+        photo_url, embedding = await self._upload_and_embed(file = file)
+        new_product = ProductModel(
+            user_id=current_user,
+            **product_data.model_dump(),
+            photo_path=photo_url,
+            photo_vector=embedding,
+            is_accepted=True
+        )
+        return new_product

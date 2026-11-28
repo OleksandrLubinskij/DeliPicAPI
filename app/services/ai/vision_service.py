@@ -9,11 +9,11 @@ from .geminy_ai_client import get_ai
 from ...core.exceptions import ServiceUnavailable, InvalidPhoto, RecognitionFailed
 
 class FoodInfo(BaseModel):
-    product_name: str = Field(description="Назва продукту на фото")
-    calories_per_100g: float = Field(description="Орієнтовна калорійність на 100 грамів")
-    proteins_per_100g: float = Field(description="Орієнтовна кількість білків на 100 грамів")
-    carbohydrates_per_100g: float = Field(description="Орієнтовна кількість вуглеводів на 100 грамів")
-    fats_per_100g: float = Field(description="Орієнтовна кількість жирів на 100 грамів")
+    name: str = Field(description="Назва продукту на фото")
+    calories: float = Field(description="Орієнтовна калорійність на 100 грамів")
+    proteins: float = Field(description="Орієнтовна кількість білків на 100 грамів")
+    carbohydrates: float = Field(description="Орієнтовна кількість вуглеводів на 100 грамів")
+    fats: float = Field(description="Орієнтовна кількість жирів на 100 грамів")
 
 class VisionService:
     def __init__(self, client: genai.Client):

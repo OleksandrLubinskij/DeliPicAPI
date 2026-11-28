@@ -47,10 +47,14 @@ async def create_record(
     s3_service: S3Client = Depends(get_s3),
     vision_service: VisionService = Depends(get_vision_service)
 ) -> FullProductResponse:
-    
-    #
-    result = await product_service.register(new_data=product_data)
-    return result
+    pass
+    # await file.seek(0)
+    # unique_filename = s3_service.generate_photo_name(filename=file.filename)
+    # photo_embedding = await vision_service.get_photo_embedding(product_photo=file)
+    # await file.seek(0)
+    # await s3_service.upload_file()
+    # result = await product_service.register(new_data=product_data)
+    # return result
 
 @router.patch("/{id}")
 async def update_record(

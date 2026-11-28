@@ -48,10 +48,10 @@ class S3Client:
                 Key=object_name
             )
 
-    async def get_public_url(self):
+    def get_public_url(self):
         return self.public_url
 
-    def generate_photo_name(filename: str) -> str:
+    def generate_photo_name(self, filename: str) -> str:
         ext = filename.split(".")[-1] if filename and "." in filename else "jpg"
         return f"product-{uuid4()}.{ext}"
     
