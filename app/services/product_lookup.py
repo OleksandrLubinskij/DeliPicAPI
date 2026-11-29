@@ -1,8 +1,8 @@
-from .product_service import ProductService
-from .ai.vision_service import VisionService
-from .storage.s3_client import S3Client
-from ..schemas.product import ProductCreate, ProductNutritionResponse, ProductModel, ProductUpdate, FullProductResponse
-from fastapi import UploadFile
+from .product_service import ProductService, get_product_service
+from .ai.vision_service import VisionService, get_vision_service
+from .storage.s3_client import S3Client, get_s3
+from ..schemas.product import ProductCreate, ProductNutritionResponse, ProductModel, ProductUpdate, FullProductResponse, ProductUpdateModel
+from fastapi import Depends, UploadFile
 
 class ProductFacade():
     def __init__(
@@ -91,36 +91,49 @@ class ProductFacade():
         return await self.product_service.register(new_data=new_product)
 
     async def update(
-            self,
-            product_id: int,
-            new_data: ProductUpdate,
-            file: UploadFile | None = None
+        self,
+        product_id: int,
+        new_data: ProductUpdate,
+        file: UploadFile | None = None
     ) -> FullProductResponse:
         old_photo_name = None
+        update_payload = ProductUpdateModel(**new_data.model_dump(exclude_unset=True))
+
         if file:
             existing_product = await self.product_service.fetch_by_id(id=product_id)
-            old_photo_name = existing_product.photo_path
+            if existing_product and existing_product.photo_path:
+                old_photo_name = self._extract_s3_key(existing_product.photo_path)
+
             photo_url, embedding = await self._upload_and_embed(file=file)
+            update_payload.photo_path = photo_url
+            update_payload.photo_vector = embedding
 
-            new_data.photo_path = photo_url
-            new_data.photo_vector = embedding
+        product_instance = await self.product_service.update(
+            id=product_id,
+            new_data=update_payload
+        )
 
-        product_instance = await self.product_service.update(id=product_id,
-                                                             new_data=new_data)
-
-        if file and old_photo_name:
+        if old_photo_name:
             await self.s3.delete_file(old_photo_name)
 
         return product_instance
 
-    async def delete(
+    async def remove(
             self,
             product_id: int
     ):
         existing_product = await self.product_service.fetch_by_id(id=product_id)
-        old_photo_path = existing_product.photo_path
+        old_photo_path = self._extract_s3_key(existing_product.photo_path)
         result = await self.product_service.remove(id=product_id)
         if old_photo_path:
             await self.s3.delete_file(old_photo_path)
 
         return result
+
+def get_product_facade(product_service: ProductService = Depends(get_product_service),
+                       s3: S3Client = Depends(get_s3),
+                       vision_service: VisionService = Depends(get_vision_service)):
+    
+    return ProductFacade(product_service=product_service,
+                         s3=s3,
+                         vision_service=vision_service)

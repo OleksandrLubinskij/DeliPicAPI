@@ -1,14 +1,10 @@
 from fastapi import APIRouter, Depends, UploadFile, File
 
 from ...schemas.user import UserOut
-from ...services.product_service import ProductService, get_product_service
-from ...services.ai.vision_service import VisionService, get_vision_service
 from ...services.diary_service import DiaryService, get_diary_service
-from ...services.storage.s3_client import S3Client, get_s3
 from ...schemas.product import ProductNutritionResponse
 from ...schemas.diary import SaveToDiaryRequest, DiaryModel
-from ...services.product_lookup import recognize_or_create_product
-from ...core.dependencies import CurrentUserId
+from ...services.product_lookup import get_product_facade, ProductFacade
 from ...services.auth_sevice import get_current_user
 
 router = APIRouter(
@@ -25,16 +21,13 @@ async def scale_teapot():
 async def identify_product(
     current_user: UserOut = Depends(get_current_user),
     file: UploadFile = File(...),
-    product_service: ProductService = Depends(get_product_service),
-    vision_service: VisionService = Depends(get_vision_service),
-    s3: S3Client = Depends(get_s3)
+    product_facade: ProductFacade = Depends(get_product_facade)
     ) -> ProductNutritionResponse:
 
-    return await recognize_or_create_product(file=file,
-                                             product_service=product_service,
-                                             vision_service=vision_service,
-                                             s3=s3,
-                                             current_user=current_user.id)
+    
+    return await product_facade.recognize_or_create_product(
+        file=file,
+        current_user=current_user.id)
 
 
 @router.post("/save_to_diary")

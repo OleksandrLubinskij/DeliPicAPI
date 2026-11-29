@@ -1,11 +1,14 @@
 from fastapi import APIRouter, Depends, Form, File, UploadFile
 from typing import Annotated, List
+
+from app.schemas.user import UserOut
 from ...services.product_service import get_product_service, ProductService
-from ...schemas.product import ProductModel, ProductUpdate, FullProductResponse
+from ...schemas.product import ProductCreate, ProductModel, ProductUpdate, FullProductResponse
 from ...services.storage.s3_client import get_s3, S3Client
 from ...services.ai.vision_service import get_vision_service, VisionService
 from ...services.auth_sevice import get_current_user
 from ...schemas.base_response import StatusResonse
+from ...services.product_lookup import ProductFacade, get_product_facade
 
 router = APIRouter(
     prefix="/product",
@@ -41,37 +44,35 @@ async def read_record(
 
 @router.post("/")
 async def create_record(
-    product_data: Annotated[ProductModel, Form(...)],
+    product_data: Annotated[ProductCreate, Form(...)],
     file: UploadFile = File(...),
-    product_service: ProductService = Depends(get_product_service),
-    s3_service: S3Client = Depends(get_s3),
-    vision_service: VisionService = Depends(get_vision_service)
+    product_facade: ProductFacade = Depends(get_product_facade),
+    current_user: UserOut = Depends(get_current_user)
 ) -> FullProductResponse:
-    pass
-    # await file.seek(0)
-    # unique_filename = s3_service.generate_photo_name(filename=file.filename)
-    # photo_embedding = await vision_service.get_photo_embedding(product_photo=file)
-    # await file.seek(0)
-    # await s3_service.upload_file()
-    # result = await product_service.register(new_data=product_data)
-    # return result
+    return await product_facade.create_manual(
+        product_data=product_data,
+        file=file,
+        current_user=current_user.id)
 
 @router.patch("/{id}")
 async def update_record(
     id: int,
-    product_new_data: ProductUpdate,
-    product_service: ProductService = Depends(get_product_service)
+    product_new_data: Annotated[ProductUpdate, Form(...)],
+    file: UploadFile = File(...),
+    product_facade: ProductFacade = Depends(get_product_facade)
 ) -> FullProductResponse:
 
-    result = await product_service.update(id=id,
-                                        new_data=product_new_data)
+    result = await product_facade.update(
+         product_id=id,
+         new_data=product_new_data,
+         file=file)
     return result
 
 @router.delete("/{id}")
 async def delete_record(
     id: int,
-    product_service: ProductService = Depends(get_product_service)
+    product_facade: ProductFacade = Depends(get_product_facade)
 ) -> StatusResonse:
     
-    await product_service.remove(id=id)
+    await product_facade.remove(product_id=id)
     return StatusResonse(id=id)

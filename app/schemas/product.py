@@ -16,13 +16,15 @@ class ProductModel(ProductCreate):
     is_accepted: bool = False
 
 class ProductUpdate(BaseModel):
-    name: Optional[str] = None
-    calories: Optional[float] = None
-    proteins: Optional[float] = None
-    carbohydrates: Optional[float] = None
-    fats: Optional[float] = None
-    photo_path: Optional[str] = None
-    photo_vector: List[float] | None = None
+    name: str | None = None
+    calories: float | None = None
+    proteins: float | None = None
+    carbohydrates: float | None = None
+    fats: float | None = None
+
+class ProductUpdateModel(ProductUpdate):
+    photo_path: str | None = None
+    photo_vector: list[float] | None = None
     is_accepted: bool = True
 
 class ProductNutritionResponse(BaseModel):
