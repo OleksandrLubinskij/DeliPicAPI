@@ -1,16 +1,19 @@
 from pydantic import BaseModel, ConfigDict
 from typing import Optional, List
 
-class ProductModel(BaseModel):
-    user_id: int
+
+class ProductCreate(BaseModel):
     name: str
     calories: float
     proteins: float
     carbohydrates: float
     fats: float
+
+class ProductModel(ProductCreate):
+    user_id: int
     photo_path: str | None = None
     photo_vector: List[float] | None = None
-    is_accepted: bool
+    is_accepted: bool = False
 
 class ProductUpdate(BaseModel):
     name: Optional[str] = None
@@ -19,7 +22,8 @@ class ProductUpdate(BaseModel):
     carbohydrates: Optional[float] = None
     fats: Optional[float] = None
     photo_path: Optional[str] = None
-    is_accepted: Optional[bool] = None
+    photo_vector: List[float] | None = None
+    is_accepted: bool = True
 
 class ProductNutritionResponse(BaseModel):
     id: int

@@ -1,7 +1,7 @@
 from .product_service import ProductService
 from .ai.vision_service import VisionService
 from .storage.s3_client import S3Client
-from ..schemas.product import ProductNutritionResponse, ProductModel
+from ..schemas.product import ProductCreate, ProductNutritionResponse, ProductModel, ProductUpdate
 from fastapi import UploadFile
 
 class ProductFacade():
@@ -9,11 +9,11 @@ class ProductFacade():
             self, 
             product_service: ProductService, 
             vision_service: VisionService, 
-            s3_service: S3Client
+            s3: S3Client
         ):
-        self.product_service = product_service,
+        self.product_service = product_service
         self.vision_service = vision_service
-        self.s3_service = s3_service
+        self.s3 = s3
 
     async def _upload_and_embed(self, file: UploadFile) -> tuple[str, list[float]]:
         await file.seek(0)
@@ -26,6 +26,9 @@ class ProductFacade():
 
         photo_url = f"{self.s3.get_public_url()}/{unique_name}"
         return photo_url, embedding
+
+    def _extract_s3_key(self, photo_path: str) -> str:
+        return photo_path.split("/")[-1]
     
     async def recognize_or_create_product(
         self,
@@ -67,12 +70,17 @@ class ProductFacade():
         return new_product_instance
 
     async def create_manual(
-            self,
-            product_data: ProductModel,
-            file: UploadFile,
-            current_user: int
+        self,
+        product_data: ProductCreate,
+        file: UploadFile | None,
+        current_user: int
     ):
-        photo_url, embedding = await self._upload_and_embed(file = file)
+        photo_url = None
+        embedding = None
+
+        if file:
+            photo_url, embedding = await self._upload_and_embed(file=file)
+
         new_product = ProductModel(
             user_id=current_user,
             **product_data.model_dump(),
@@ -80,4 +88,36 @@ class ProductFacade():
             photo_vector=embedding,
             is_accepted=True
         )
-        return new_product
+        return await self.product_service.register(new_data=new_product)
+
+    async def update(
+            self,
+            product_id: int,
+            new_data: ProductUpdate,
+            file: UploadFile | None = None
+    ):
+        old_photo_name = None
+        if file:
+            existing_product = await self.product_service.fetch_by_id(id=product_id)
+            old_photo_name = existing_product.photo_path
+            photo_url, embedding = await self._upload_and_embed(file=file)
+
+            new_data.photo_path = photo_url
+            new_data.photo_vector = embedding
+
+        product_instance = await self.product_service.update(id=product_id,
+                                                             new_data=new_data)
+
+        if file and old_photo_name:
+            await self.s3.delete_file(old_photo_name)
+
+        return product_instance
+
+
+        #перевірити чи є щось у file
+        #якщо так то кинути запит на тримання поточного продукту і дістати звдси photo_path
+        #викликати метод _upload_and_embed
+        #Дістати назву фото з photo_path 
+        #вкласти ембедінг і url у модель ProductUpdate
+        #оновити продукт
+        #видалити фото з s3 хранилища
