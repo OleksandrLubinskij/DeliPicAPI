@@ -1,7 +1,7 @@
 from .product_service import ProductService
 from .ai.vision_service import VisionService
 from .storage.s3_client import S3Client
-from ..schemas.product import ProductCreate, ProductNutritionResponse, ProductModel, ProductUpdate
+from ..schemas.product import ProductCreate, ProductNutritionResponse, ProductModel, ProductUpdate, FullProductResponse
 from fastapi import UploadFile
 
 class ProductFacade():
@@ -74,7 +74,7 @@ class ProductFacade():
         product_data: ProductCreate,
         file: UploadFile | None,
         current_user: int
-    ):
+    ) -> FullProductResponse:
         photo_url = None
         embedding = None
 
@@ -95,7 +95,7 @@ class ProductFacade():
             product_id: int,
             new_data: ProductUpdate,
             file: UploadFile | None = None
-    ):
+    ) -> FullProductResponse:
         old_photo_name = None
         if file:
             existing_product = await self.product_service.fetch_by_id(id=product_id)
@@ -113,11 +113,14 @@ class ProductFacade():
 
         return product_instance
 
+    async def delete(
+            self,
+            product_id: int
+    ):
+        existing_product = await self.product_service.fetch_by_id(id=product_id)
+        old_photo_path = existing_product.photo_path
+        result = await self.product_service.remove(id=product_id)
+        if old_photo_path:
+            await self.s3.delete_file(old_photo_path)
 
-        #перевірити чи є щось у file
-        #якщо так то кинути запит на тримання поточного продукту і дістати звдси photo_path
-        #викликати метод _upload_and_embed
-        #Дістати назву фото з photo_path 
-        #вкласти ембедінг і url у модель ProductUpdate
-        #оновити продукт
-        #видалити фото з s3 хранилища
+        return result
