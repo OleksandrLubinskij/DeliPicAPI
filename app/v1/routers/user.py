@@ -1,7 +1,7 @@
 from typing import List
 from fastapi import APIRouter, Depends, Response
 from ...services.user_service import get_user_service, UserService
-from ...services.auth_sevice import AuthService, get_auth_service
+from ...services.auth_sevice import AuthService, get_auth_service, get_current_user
 from ...schemas.user import UserCreate, UserUpdate, UserOut, UserLogin
 from ...schemas.base_response import StatusResonse
 from ...services.auth_sevice import get_admin_user
@@ -16,6 +16,12 @@ router = APIRouter(
 async def user_teapot():
     return {"messsage": "User is teapot!"}
 
+@router.get("/get_me")
+async def me(
+     current_user: UserOut = Depends(get_current_user)
+):
+     return current_user
+     
 @router.get("/")
 async def read_all_records(
     limit: int = 10,
