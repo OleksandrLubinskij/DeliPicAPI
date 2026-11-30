@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Form, File, UploadFile
-from typing import Annotated, List
+from typing import Annotated, List, Optional
 
 from app.schemas.user import UserOut
 from ...services.product_service import get_product_service, ProductService
@@ -58,7 +58,7 @@ async def create_record(
 async def update_record(
     id: int,
     product_new_data: Annotated[ProductUpdate, Form(...)],
-    file: UploadFile = File(...),
+    file: Optional[UploadFile] = File(None),
     product_facade: ProductFacade = Depends(get_product_facade)
 ) -> FullProductResponse:
 

@@ -42,7 +42,9 @@ class User(Base):
                                                    ForeignKey("physical_activity_info.id", ondelete="CASCADE"), 
                                                    nullable=False)
 
-    activity_info: Mapped["PhysicalActivityInfo"] = relationship(back_populates="users")
+    activity_info: Mapped["PhysicalActivityInfo"] = relationship(
+        back_populates="users",
+        lazy="joined")
     products: Mapped[List["Product"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     diary_entries: Mapped[List["Diary"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     weight_log: Mapped[List["UserWeightLog"]] = relationship(back_populates="user", 
@@ -50,7 +52,7 @@ class User(Base):
                                                              order_by="UserWeightLog.timestamp")
     
     @property
-    def daily_calorie_norm(self) -> float:
+    def daily_calorie_norm(self) -> int:
         if not self.activity_info:
             return 0.0
 
@@ -60,7 +62,7 @@ class User(Base):
         elif self.gender == UserGender.Female:
             bmr = (self.weight * 10) + (self.height * 6.25) - (age * 5) - 161
 
-        return bmr * self.activity_info.activity_ratio
+        return round(bmr * self.activity_info.activity_ratio)
 
 
 class Product(Base):

@@ -10,6 +10,7 @@ class BaseUser(BaseModel):
     height: float
     birth_year: int
     physical_activity: int
+    daily_calorie_norm: int
 
 class UserCreate(BaseUser):
     password: str
