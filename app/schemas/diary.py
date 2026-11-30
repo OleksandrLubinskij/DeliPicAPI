@@ -19,6 +19,13 @@ class DiaryUpdate(BaseModel):
     weight: Optional[float] = None
     meal_type: Optional[MealType] = None
 
+class DiaryUpdateModel(DiaryUpdate):
+    product_name_snapshot: Optional[str] = None
+    calories_consumed: Optional[float] = None
+    proteins_consumed: Optional[float] = None
+    carbohydrates_consumed: Optional[float] = None
+    fats_consumed: Optional[float] = None
+
 class SaveToDiaryRequest(BaseModel):
     product_id: int
     product_name: str

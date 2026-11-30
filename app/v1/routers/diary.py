@@ -1,14 +1,12 @@
 from typing import List
-
 from fastapi import APIRouter, Depends
-
 from app.schemas.user import UserOut
 from ...services.diary_service import get_diary_service, DiaryService
 from ...schemas.diary import DiaryModel, DiaryUpdate, FullDiaryResponse
 from ...schemas.base_response import StatusResonse
-from ...core.dependencies import CurrentUserId
 from datetime import date 
 from ...services.auth_sevice import get_current_user
+from ...services.diary_facade import DiaryFacade, get_diary_facade
 
 router = APIRouter(
     prefix="/diary",
@@ -63,11 +61,11 @@ async def create_record(
 async def update_record(
     id: int,
     diary_new_data: DiaryUpdate,
-    diary_service: DiaryService = Depends(get_diary_service)
+    diary_facade: DiaryFacade = Depends(get_diary_facade)
 ) -> FullDiaryResponse:
-    
-    result = await diary_service.update(id=id,
-                                        new_data=diary_new_data)
+    result = await diary_facade.update_diary_record(
+         diary_id=id,
+         new_diary_data=diary_new_data)
     return result
 
 @router.delete("/{id}")
