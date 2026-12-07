@@ -2,26 +2,38 @@ physical_activity_items = [
     {
         "name": "Мінімальна активність",
         "description": "Сидяча робота та відсутність регулярних тренувань, пересування переважно на транспорті",
-        "activity_ratio": 1.2
+        "activity_ratio": 1.2,
+        "protein_per_kg": 1.3,
+        "fat_per_kg": 0.85,
     },
     {
         "name": "Легка активність",
         "description": "Сидяча робота плюс легкі тренування 1-3 рази на тиждень, або просто активний спосіб життя",
-        "activity_ratio": 1.375
+        "activity_ratio": 1.375,
+        "protein_per_kg": 1.5,
+        "fat_per_kg": 0.9,
     },
     {
         "name": "Середня активність",
         "description": "Повноцінні тренування 3-5 разів на тиждень, або рухлива робота без додаткового спорту",
-        "activity_ratio": 1.55
+        "activity_ratio": 1.55,
+        "protein_per_kg": 1.7,
+        "fat_per_kg": 0.95,
     },
     {
         "name": "Висока активність",
         "description": "Інтенсивні тренування 6-7 разів на тиждень, або регулярна важка фізична праця",
-        "activity_ratio": 1.725
+        "activity_ratio": 1.725,
+        "protein_per_kg": 1.9,
+        "fat_per_kg": 1.0,
     },
     {
         "name": "Екстремальна активність",
         "description": "Професійний спорт, або надзвичайно важка фізична робота",
-        "activity_ratio": 1.9
-    }
+        "activity_ratio": 1.9,
+        "protein_per_kg": 2.1,
+        "fat_per_kg": 1.1,
+    },
 ]
+
+

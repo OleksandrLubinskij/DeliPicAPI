@@ -15,7 +15,8 @@ class PhysicalActivityInfo(Base):
     name: Mapped[str] = mapped_column(String(50), nullable=False)
     description: Mapped[str] = mapped_column(String(200), nullable=False)
     activity_ratio: Mapped[float] =  mapped_column(Float, nullable=False)
-
+    protein_per_kg: Mapped[float] = mapped_column(Float, nullable=False)
+    fat_per_kg: Mapped[float] = mapped_column(Float, nullable=False)
     users: Mapped[List["User"]] = relationship(back_populates="activity_info")
 
 class UserWeightLog(Base):
@@ -54,7 +55,7 @@ class User(Base):
     @property
     def daily_calorie_norm(self) -> int:
         if not self.activity_info:
-            return 0.0
+            return 0
 
         age = datetime.now().year - self.birth_year  
         if self.gender == UserGender.Male:
@@ -64,6 +65,11 @@ class User(Base):
 
         return round(bmr * self.activity_info.activity_ratio)
 
+    # @property
+    # def daily_proteins_norm(self) -> int:
+    #     if not self.activity_info:
+    #         return 0
+    #     return self.weight * self.activity_info.proteins
 
 class Product(Base):
     __tablename__ = "product"

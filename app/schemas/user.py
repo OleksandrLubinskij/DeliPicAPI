@@ -10,7 +10,7 @@ class BaseUser(BaseModel):
     height: float
     birth_year: int
     physical_activity: int
-    daily_calorie_norm: int
+
 
 class UserCreate(BaseUser):
     password: str
@@ -26,6 +26,7 @@ class UserUpdate(BaseModel):
 
 class UserOut(BaseUser):
     id: int
+    daily_calorie_norm: int
     role: UserRole
 
     model_config = ConfigDict(from_attributes=True)
