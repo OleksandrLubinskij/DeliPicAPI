@@ -65,11 +65,28 @@ class User(Base):
 
         return round(bmr * self.activity_info.activity_ratio)
 
-    # @property
-    # def daily_proteins_norm(self) -> int:
-    #     if not self.activity_info:
-    #         return 0
-    #     return self.weight * self.activity_info.proteins
+    @property
+    def daily_proteins_norm(self) -> int:
+        if not self.activity_info:
+            return 0
+        return round(self.weight * self.activity_info.protein_per_kg)
+
+    @property
+    def daily_fats_norm(self) -> int:
+        if not self.activity_info:
+            return 0
+        return round(self.weight * self.activity_info.fat_per_kg)
+
+    @property
+    def daily_carbohydrates_norm(self) -> int:
+        if not self.activity_info:
+            return 0
+        fats_to_cal = self.daily_fats_norm * 9
+        proteins_to_cal = self.daily_proteins_norm * 4
+        remaining_cal = self.daily_calorie_norm - fats_to_cal - proteins_to_cal
+
+        return max(0, round(remaining_cal / 4))
+    
 
 class Product(Base):
     __tablename__ = "product"

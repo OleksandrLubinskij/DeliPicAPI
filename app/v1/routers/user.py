@@ -19,7 +19,7 @@ async def user_teapot():
 @router.get("/get_me")
 async def me(
      current_user: UserOut = Depends(get_current_user)
-):
+) -> UserOut:
      return current_user
      
 @router.get("/")
