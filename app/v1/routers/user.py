@@ -16,6 +16,13 @@ router = APIRouter(
 async def user_teapot():
     return {"messsage": "User is teapot!"}
 
+@router.get("/scales/{login}")
+async def read_by_login(
+     login: str,
+     user_service: UserService = Depends(get_user_service)
+) -> UserOut:
+     return await user_service.get_user_by_login(login=login)
+
 @router.get("/get_me")
 async def me(
      current_user: UserOut = Depends(get_current_user)

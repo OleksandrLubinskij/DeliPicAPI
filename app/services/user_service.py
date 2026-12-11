@@ -25,7 +25,7 @@ class UserService(BaseCRUDService):
             role=role
         )
         created_user = await self.repo.add(new_user)
-        return UserOut.model_validate(created_user)
+        return UserOut.model_validate(created_user) 
 
     async def get_user_by_login(self, login: str) -> UserFromDB | None:
         filters = [User.login == login]
